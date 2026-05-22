@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - LexFlow AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="auth-page">
+    <div class="stars-bg"></div>
+    <div class="glow-orb glow-1"></div>
+    <div class="glow-orb glow-2"></div>
+
+    <main class="auth-shell">
+        <section class="auth-panel card glassmorphic">
+            <div class="auth-brand">
+                <i class="fa-solid fa-scale-balanced brand-icon"></i>
+                <span class="brand-text">Lex<span class="gradient-text">Flow</span> <span class="ai-badge">AI</span></span>
+            </div>
+            <div class="auth-copy">
+                <h1>Welcome back</h1>
+                <p>Log in to manage cases, hearings, reminders, evidence, and AI legal briefs.</p>
+            </div>
+
+            <div class="auth-alert auth-alert-success" th:if="${success}" th:text="${success}"></div>
+            <div class="auth-alert auth-alert-error" th:if="${param.error}">Invalid email or password.</div>
+            <div class="auth-alert auth-alert-success" th:if="${param.logout}">You have been logged out.</div>
+
+            <form class="auth-form" method="post" th:action="@{/login}">
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input id="email" name="email" type="email" class="form-input" autocomplete="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input id="password" name="password" type="password" class="form-input" autocomplete="current-password" required>
+                </div>
+                <button class="btn btn-primary btn-block" type="submit">
+                    <i class="fa-solid fa-right-to-bracket"></i> Login
+                </button>
+            </form>
+
+            <p class="auth-switch">
+                New to LexFlow? <a href="/register">Create an account</a>
+            </p>
+        </section>
+    </main>
+</body>
+</html>

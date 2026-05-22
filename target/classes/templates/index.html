@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LexFlow AI - AI-Powered Legal Case Management & Tracking System</title>
+    <meta name="description" content="Manage cases, track hearing schedules, assign tasks, upload evidence, and generate automated legal briefs using Gemini AI.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+
+    <!-- Stars Background & Orbs for Premium Hackathon Vibe -->
+    <div class="stars-bg"></div>
+    <div class="glow-orb glow-1"></div>
+    <div class="glow-orb glow-2"></div>
+
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <i class="fa-solid fa-scale-balanced brand-icon"></i>
+                <span class="brand-text">Lex<span class="gradient-text">Flow</span> <span class="ai-badge">AI</span></span>
+            </div>
+
+            <nav class="nav-menu">
+                <button class="nav-item active" data-page="page-dashboard">
+                    <i class="fa-solid fa-chart-line"></i> Dashboard
+                </button>
+                <button class="nav-item" data-page="page-cases">
+                    <i class="fa-solid fa-briefcase"></i> Cases Directory
+                </button>
+                <button class="nav-item" data-page="page-hearings">
+                    <i class="fa-solid fa-gavel"></i> Hearings Schedule
+                </button>
+                <button class="nav-item" data-page="page-reminders">
+                    <i class="fa-solid fa-bell"></i> Reminders <span class="nav-badge" id="reminder-count">0</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-chip">
+                    <i class="fa-solid fa-circle-user"></i>
+                    <span th:text="${userEmail}">logged-in-user@example.com</span>
+                </div>
+                <form method="post" action="/logout">
+                    <button type="submit" class="btn btn-secondary btn-block">
+                        <i class="fa-solid fa-right-from-bracket"></i> Logout
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-viewport">
+            <!-- Header -->
+            <header class="view-header">
+                <div>
+                    <h1 id="view-title">Dashboard Overview</h1>
+                    <p id="view-subtitle" class="view-subtitle">Welcome back, Counselor. Here is your practice summary.</p>
+                </div>
+                <div class="header-actions" id="global-header-actions">
+                    <button id="btn-global-create-case" class="btn btn-primary">
+                        <i class="fa-solid fa-plus"></i> New Case
+                    </button>
+                </div>
+            </header>
+
+            <!-- PAGE: Dashboard Overview -->
+            <section id="page-dashboard" class="page-pane active-pane">
+                <!-- Statistics Dashboard Cards -->
+                <div class="stats-grid">
+                    <div class="stats-card card">
+                        <div class="stats-icon-container bg-indigo">
+                            <i class="fa-solid fa-folder-open"></i>
+                        </div>
+                        <div>
+                            <div class="stats-label">Active Cases</div>
+                            <div class="stats-number" id="stat-active-cases">0</div>
+                        </div>
+                    </div>
+                    <div class="stats-card card">
+                        <div class="stats-icon-container bg-cyan">
+                            <i class="fa-solid fa-calendar-check"></i>
+                        </div>
+                        <div>
+                            <div class="stats-label">Hearings (Next 7 Days)</div>
+                            <div class="stats-number" id="stat-upcoming-hearings">0</div>
+                        </div>
+                    </div>
+                    <div class="stats-card card">
+                        <div class="stats-icon-container bg-teal">
+                            <i class="fa-solid fa-list-check"></i>
+                        </div>
+                        <div>
+                            <div class="stats-label">Pending Checklist Tasks</div>
+                            <div class="stats-number" id="stat-pending-tasks">0</div>
+                        </div>
+                    </div>
+                    <div class="stats-card card">
+                        <div class="stats-icon-container bg-pink">
+                            <i class="fa-solid fa-bell"></i>
+                        </div>
+                        <div>
+                            <div class="stats-label">Urgent Deadlines</div>
+                            <div class="stats-number" id="stat-due-reminders">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Two-Column Practice Layout -->
+                <div class="dashboard-columns">
+                    <!-- Upcoming Hearings Timeline -->
+                    <div class="dashboard-column-left card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-gavel text-indigo"></i> Upcoming Hearings</h3>
+                            <button class="icon-btn btn-small" id="btn-dash-schedule-hearing"><i class="fa-solid fa-plus"></i> Schedule</button>
+                        </div>
+                        <div class="timeline-container" id="dash-hearings-timeline">
+                            <!-- Populated dynamically -->
+                            <div class="empty-state">No upcoming hearings scheduled.</div>
+                        </div>
+                    </div>
+
+                    <!-- Reminders & Actions -->
+                    <div class="dashboard-column-right card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-triangle-exclamation text-pink"></i> Critical Reminders & Deadlines</h3>
+                        </div>
+                        <div class="reminders-list-container" id="dash-reminders-list">
+                            <!-- Populated dynamically -->
+                            <div class="empty-state">No critical deadlines for the next 3 days.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGE: Cases Directory -->
+            <section id="page-cases" class="page-pane">
+                <div class="filter-bar card">
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="case-search-input" placeholder="Search by Client Name, Case Number, Court...">
+                    </div>
+                    <div class="filter-actions">
+                        <select id="filter-status" class="form-select filter-select">
+                            <option value="">All Statuses</option>
+                            <option value="Active">Active</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Closed">Closed</option>
+                        </select>
+                        <button id="btn-create-case-trigger" class="btn btn-primary">
+                            <i class="fa-solid fa-plus"></i> Add Case
+                        </button>
+                    </div>
+                </div>
+
+                <div class="cases-grid" id="cases-grid-container">
+                    <!-- Populated dynamically -->
+                </div>
+            </section>
+
+            <!-- PAGE: Case Details (Single Case Inspector) -->
+            <section id="page-case-details" class="page-pane">
+                <div class="details-back-bar">
+                    <button class="btn btn-secondary" id="btn-back-to-cases">
+                        <i class="fa-solid fa-arrow-left"></i> Back to Cases Directory
+                    </button>
+                    <div class="badge-status-container">
+                        <span class="badge" id="details-case-status-badge">Active</span>
+                    </div>
+                </div>
+
+                <!-- Case Header Card -->
+                <div class="case-header-card card">
+                    <div class="case-header-main">
+                        <div>
+                            <h2 id="details-client-name">John Doe</h2>
+                            <p class="case-subtext">Case Number: <strong id="details-case-number">TEMP_12345</strong> | Type: <span id="details-case-type">Criminal</span></p>
+                        </div>
+                        <div class="case-meta-header-details">
+                            <div><i class="fa-solid fa-landmark"></i> <span id="details-court-name">District Court</span></div>
+                            <div><i class="fa-solid fa-user-tie"></i> Judge: <span id="details-judge-name">Hon. Susan Clark</span></div>
+                        </div>
+                    </div>
+                    <div class="case-desc-box glassmorphic-inset">
+                        <h4>Case Description</h4>
+                        <p id="details-case-description">No description provided.</p>
+                    </div>
+                </div>
+
+                <!-- Case Action Center (Tabs Grid) -->
+                <div class="case-details-split">
+                    <!-- Left: AI Brief Section -->
+                    <div class="brief-column card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-wand-magic-sparkles text-indigo"></i> AI-Generated Case Strategy & Brief</h3>
+                            <button id="btn-generate-ai-brief" class="btn btn-accent btn-small">
+                                <i class="fa-solid fa-rotate"></i> Generate Strategy
+                            </button>
+                        </div>
+                        <div class="ai-brief-content glassmorphic-inset markdown-body" id="details-ai-brief-box">
+                            <div class="empty-state">
+                                <i class="fa-solid fa-robot large-icon"></i>
+                                <p>No strategy briefing available yet. Click "Generate Strategy" to let Gemini AI analyze your evidence records, scheduled hearings, and due tasks to build a custom legal brief, SWOT analysis, and tactical checklist.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Hearings, Tasks, and Evidence tabs -->
+                    <div class="actions-column card">
+                        <!-- Navigation Tabs inside Details -->
+                        <div class="details-tab-nav">
+                            <button class="details-tab-btn active" data-details-tab="details-tab-tasks">
+                                <i class="fa-solid fa-list-check"></i> Tasks Checklist
+                            </button>
+                            <button class="details-tab-btn" data-details-tab="details-tab-hearings">
+                                <i class="fa-solid fa-calendar-days"></i> Hearings
+                            </button>
+                            <button class="details-tab-btn" data-details-tab="details-tab-evidence">
+                                <i class="fa-solid fa-box-open"></i> Evidence Vault
+                            </button>
+                            <button class="details-tab-btn" data-details-tab="details-tab-notes">
+                                <i class="fa-solid fa-pen-to-square"></i> Notes & Facts
+                            </button>
+                        </div>
+
+                        <!-- Details Tab Pane: Tasks -->
+                        <div class="details-tab-pane active" id="details-tab-tasks">
+                            <div class="pane-action-header">
+                                <div>
+                                    <h4>Case Checklist</h4>
+                                    <p class="subtitle">Complete prep work and legal documents.</p>
+                                </div>
+                                <div class="btn-group">
+                                    <button class="btn btn-secondary btn-small" id="btn-ai-suggest-tasks">
+                                        <i class="fa-solid fa-wand-magic-sparkles"></i> AI Task Prep
+                                    </button>
+                                    <button class="btn btn-primary btn-small" id="btn-add-case-task">
+                                        <i class="fa-solid fa-plus"></i> Add Task
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Tasks Progress Bar -->
+                            <div class="tasks-progress-wrapper">
+                                <div class="progress-info">
+                                    <span>Task Completion</span>
+                                    <span id="task-progress-percent">0%</span>
+                                </div>
+                                <div class="progress-bar-bg">
+                                    <div class="progress-bar-fill" id="task-progress-bar-fill" style="width: 0%;"></div>
+                                </div>
+                            </div>
+
+                            <div class="details-tasks-list" id="case-tasks-list">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Details Tab Pane: Hearings -->
+                        <div class="details-tab-pane" id="details-tab-hearings">
+                            <div class="pane-action-header">
+                                <div>
+                                    <h4>Case Hearings</h4>
+                                    <p class="subtitle">Log scheduling and dates.</p>
+                                </div>
+                                <button class="btn btn-primary btn-small" id="btn-add-case-hearing">
+                                    <i class="fa-solid fa-plus"></i> Schedule Hearing
+                                </button>
+                            </div>
+
+                            <div class="timeline-container scrollable-pane" id="case-hearings-timeline">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Details Tab Pane: Evidence & Documents -->
+                        <div class="details-tab-pane" id="details-tab-evidence">
+                            <div class="pane-action-header">
+                                <div>
+                                    <h4>Evidence & Case Files</h4>
+                                    <p class="subtitle">Upload document scans for AI translation and OCR.</p>
+                                </div>
+                            </div>
+
+                            <!-- Drag and Drop Evidence Upload Box -->
+                            <div id="evidence-drop-zone" class="drop-zone evidence-upload-zone">
+                                <div class="drop-zone-content">
+                                    <i class="fa-solid fa-cloud-arrow-up cloud-icon"></i>
+                                    <h4>Drag & drop evidence documents here</h4>
+                                    <p class="file-types">Supports PDF, DOCX, PNG, JPG (Max 30MB)</p>
+                                    <div style="margin-top: 10px; margin-bottom: 15px;">
+                                        <select id="evidence-language-select" class="form-input" style="width: auto; display: inline-block;">
+                                            <option value="English">English</option>
+                                            <option value="Hindi">Hindi</option>
+                                            <option value="Bengali">Bengali</option>
+                                            <option value="Tamil">Tamil</option>
+                                        </select>
+                                    </div>
+                                    <span class="btn btn-secondary btn-small">Select File</span>
+                                    <input type="file" id="evidence-file-input" accept=".pdf,.docx,.png,.jpg,.jpeg" hidden>
+                                </div>
+                            </div>
+
+                            <div class="evidence-vault-list" id="case-evidence-list">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Details Tab Pane: Notes & Facts -->
+                        <div class="details-tab-pane" id="details-tab-notes">
+                            <div class="pane-action-header">
+                                <div>
+                                    <h4>Case Notes & Facts</h4>
+                                    <p class="subtitle">Manually record extra facts, witness notes, and case context.</p>
+                                </div>
+                                <button class="btn btn-primary btn-small" id="btn-save-case-notes">
+                                    <i class="fa-solid fa-save"></i> Save Notes
+                                </button>
+                            </div>
+                            <div style="padding: 15px;">
+                                <textarea id="case-notes-textarea" class="form-input" style="width: 100%; height: 350px; resize: vertical; font-family: inherit; line-height: 1.5; padding: 15px;" placeholder="Add all necessary case facts, witness testimonies, or internal notes here..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGE: Calendar & Hearings Planner -->
+            <section id="page-hearings" class="page-pane">
+                <div class="filter-bar card">
+                    <div>
+                        <h3>Hearings Registry</h3>
+                        <p class="view-subtitle">All scheduled trials, motions, and depositions across active cases.</p>
+                    </div>
+                    <button class="btn btn-primary" id="btn-hearings-view-schedule">
+                        <i class="fa-solid fa-calendar-plus"></i> Schedule Hearing
+                    </button>
+                </div>
+
+                <div class="card timeline-master-container">
+                    <div class="timeline-container" id="hearings-master-timeline">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGE: Reminders & Alerts -->
+            <section id="page-reminders" class="page-pane">
+                <div class="card timeline-master-container" style="padding: 25px;">
+                    <h3>Deadline Alerts</h3>
+                    <p class="view-subtitle" style="margin-bottom: 20px;">Task deadlines due in the next 3 days or currently overdue.</p>
+                    
+                    <div class="reminders-list-container" id="reminders-master-list" style="margin-top: 15px;">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL: Create New Case -->
+    <div id="create-case-modal" class="modal-overlay">
+        <div class="modal card glassmorphic">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-briefcase"></i> Create Legal Case</h2>
+                <button class="modal-close-btn" data-close-modal="create-case-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-form-grid">
+                    <div class="form-group">
+                        <label for="case-input-number">Case / Docket Number <span class="required">*</span></label>
+                        <input type="text" id="case-input-number" placeholder="e.g. CR-2026-8940" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="case-input-client">Client / Petitioner Name <span class="required">*</span></label>
+                        <input type="text" id="case-input-client" placeholder="e.g. Acme Corp" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="case-input-opposing">Opposing Party / Respondent</label>
+                        <input type="text" id="case-input-opposing" placeholder="e.g. State Department" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label for="case-input-type">Case Type</label>
+                        <select id="case-input-type" class="form-input">
+                            <option value="Civil Litigaton">Civil Litigation</option>
+                            <option value="Criminal Defense">Criminal Defense</option>
+                            <option value="Corporate / Transactional">Corporate / Transactional</option>
+                            <option value="Family Law">Family Law</option>
+                            <option value="Intellectual Property">Intellectual Property</option>
+                            <option value="Labor & Employment">Labor & Employment</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="case-input-court">Court Name</label>
+                        <input type="text" id="case-input-court" placeholder="e.g. Superior Court of California" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label for="case-input-judge">Presiding Judge</label>
+                        <input type="text" id="case-input-judge" placeholder="e.g. Hon. John Doe" class="form-input">
+                    </div>
+                </div>
+                <div class="form-group" style="margin-top: 15px;">
+                    <label for="case-input-desc">Case Summary & Context</label>
+                    <textarea id="case-input-desc" placeholder="Describe the legal issues, disputes, and facts of the case..." class="form-input" style="height: 100px; resize: none;"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-close-modal="create-case-modal">Cancel</button>
+                <button id="btn-save-case" class="btn btn-primary">Create Case File</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Schedule Hearing -->
+    <div id="schedule-hearing-modal" class="modal-overlay">
+        <div class="modal card glassmorphic">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-calendar-plus"></i> Schedule Court Hearing</h2>
+                <button class="modal-close-btn" data-close-modal="schedule-hearing-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group" id="hearing-modal-case-select-group" style="display: none;">
+                    <label for="hearing-input-case-id">Select Case</label>
+                    <select id="hearing-input-case-id" class="form-input"></select>
+                </div>
+                <div class="modal-form-grid">
+                    <div class="form-group">
+                        <label for="hearing-input-date">Hearing Date & Time <span class="required">*</span></label>
+                        <input type="datetime-local" id="hearing-input-date" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="hearing-input-type">Hearing Type</label>
+                        <input type="text" id="hearing-input-type" placeholder="e.g. Arraignment, Motion to Dismiss" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label for="hearing-input-courtroom">Courtroom</label>
+                        <input type="text" id="hearing-input-courtroom" placeholder="e.g. Room 4B" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label for="hearing-input-status">Status</label>
+                        <select id="hearing-input-status" class="form-input">
+                            <option value="Scheduled" selected>Scheduled</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Postponed">Postponed</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-top: 15px;">
+                    <label for="hearing-input-notes">Hearing Notes & Briefing</label>
+                    <textarea id="hearing-input-notes" placeholder="Log arguments, exhibits required, or hearing decisions..." class="form-input" style="height: 80px; resize: none;"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-close-modal="schedule-hearing-modal">Cancel</button>
+                <button id="btn-save-hearing" class="btn btn-primary">Schedule Hearing</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Add Task -->
+    <div id="add-task-modal" class="modal-overlay">
+        <div class="modal card glassmorphic">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-list-check"></i> Add Prep Task</h2>
+                <button class="modal-close-btn" data-close-modal="add-task-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group" id="task-modal-case-select-group" style="display: none;">
+                    <label for="task-input-case-id">Select Case</label>
+                    <select id="task-input-case-id" class="form-input"></select>
+                </div>
+                <div class="form-group">
+                    <label for="task-input-desc">Task Description <span class="required">*</span></label>
+                    <input type="text" id="task-input-desc" placeholder="e.g. Subpoena telephone records from AT&T" class="form-input" required>
+                </div>
+                <div class="modal-form-grid" style="margin-top: 15px;">
+                    <div class="form-group">
+                        <label for="task-input-date">Due Date</label>
+                        <input type="date" id="task-input-date" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label for="task-input-assign">Assigned Counsel</label>
+                        <input type="text" id="task-input-assign" placeholder="e.g. Lead Counsel" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label for="task-input-priority">Priority</label>
+                        <select id="task-input-priority" class="form-input">
+                            <option value="High">High</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="Low">Low</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-close-modal="add-task-modal">Cancel</button>
+                <button id="btn-save-task" class="btn btn-primary">Add Task</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Evidence Doc Analysis (Tabs Dashboard View) -->
+    <div id="evidence-analysis-modal" class="modal-overlay">
+        <div class="modal card glassmorphic modal-large">
+            <div class="modal-header">
+                <div class="doc-meta-container">
+                    <i class="fa-solid fa-file-lines doc-icon"></i>
+                    <div>
+                        <h3 id="analysis-filename">evidence_document.pdf</h3>
+                        <span class="badge" id="analysis-filetype">PDF</span>
+                    </div>
+                </div>
+                <button class="modal-close-btn" data-close-modal="evidence-analysis-modal">&times;</button>
+            </div>
+            <div class="modal-body" style="padding-top: 10px;">
+                <!-- Tabs Navigation -->
+                <div class="tabs-nav">
+                    <button class="tab-btn active" data-tab="tab-summary">
+                        <i class="fa-solid fa-align-left"></i> Simple Summary
+                    </button>
+                    <button class="tab-btn" data-tab="tab-facts">
+                        <i class="fa-solid fa-list-check"></i> Key Facts
+                    </button>
+                    <button class="tab-btn" data-tab="tab-verdict">
+                        <i class="fa-solid fa-gavel"></i> Verdict & Conclusion
+                    </button>
+                    <button class="tab-btn" data-tab="tab-jargon">
+                        <i class="fa-solid fa-book-atlas"></i> Jargon Buster
+                    </button>
+                    <button class="tab-btn" data-tab="tab-risks" style="color: #f59e0b;">
+                        <i class="fa-solid fa-triangle-exclamation"></i> Risk Analysis
+                    </button>
+                    <button class="tab-btn" data-tab="tab-original">
+                        <i class="fa-solid fa-file-code"></i> Source Text
+                    </button>
+                </div>
+
+                <!-- Tab Contents -->
+                <div class="tabs-content" style="max-height: 55vh; overflow-y: auto; padding-right: 5px;">
+                    <!-- Tab: Summary -->
+                    <div id="tab-summary" class="tab-pane active">
+                        <div class="pane-header">
+                            <h3><i class="fa-solid fa-newspaper text-accent"></i> Simplified Summary</h3>
+                            <p>Here is what the document is about in simple terms, without confusing legalese.</p>
+                        </div>
+                        
+                        <!-- Case Metadata Profile Panel -->
+                        <div class="metadata-profile glassmorphic-inset" id="metadata-profile-container">
+                            <h4 class="metadata-title"><i class="fa-solid fa-folder-open"></i> Extracted Document Metadata</h4>
+                            <div class="metadata-grid">
+                                <div class="metadata-card">
+                                    <div class="meta-label"><i class="fa-solid fa-hashtag"></i> Case Number</div>
+                                    <div class="meta-val" id="meta-case-number">Not Specified</div>
+                                </div>
+                                <div class="metadata-card">
+                                    <div class="meta-label"><i class="fa-solid fa-user-tie"></i> Presiding Judge</div>
+                                    <div class="meta-val" id="meta-judge-name">Not Specified</div>
+                                </div>
+                                <div class="metadata-card">
+                                    <div class="meta-label"><i class="fa-solid fa-landmark"></i> Court Name</div>
+                                    <div class="meta-val" id="meta-court-name">Not Specified</div>
+                                </div>
+                                <div class="metadata-card">
+                                    <div class="meta-label"><i class="fa-solid fa-user-shield"></i> Petitioner / Plaintiff</div>
+                                    <div class="meta-val" id="meta-petitioner">Not Specified</div>
+                                </div>
+                                <div class="metadata-card">
+                                    <div class="meta-label"><i class="fa-solid fa-user-minus"></i> Respondent / Defendant</div>
+                                    <div class="meta-val" id="meta-respondent">Not Specified</div>
+                                </div>
+                            </div>
+                            <div class="metadata-lists">
+                                <div class="meta-list-card">
+                                    <div class="meta-label"><i class="fa-solid fa-calendar-days"></i> Important Dates</div>
+                                    <div class="meta-badges" id="meta-dates-container"></div>
+                                </div>
+                                <div class="meta-list-card">
+                                    <div class="meta-label"><i class="fa-solid fa-book-bookmark"></i> Sections & Articles Used</div>
+                                    <div class="meta-badges" id="meta-sections-container"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="summary-body glassmorphic-inset" id="summary-content"></div>
+                    </div>
+
+                    <!-- Tab: Key Facts -->
+                    <div id="tab-facts" class="tab-pane">
+                        <div class="pane-header">
+                            <h3><i class="fa-solid fa-list-check text-accent"></i> Key Facts & Figures</h3>
+                            <p>Crucial arguments, dates, amounts, and points of evidence extracted from the text.</p>
+                        </div>
+                        <div class="facts-list" id="facts-content"></div>
+                    </div>
+
+                    <!-- Tab: Verdict -->
+                    <div id="tab-verdict" class="tab-pane">
+                        <div class="pane-header">
+                            <h3><i class="fa-solid fa-gavel text-accent"></i> Case Outcome & Verdict</h3>
+                            <p>Structured predictions and the final judgment or ultimate resolution.</p>
+                        </div>
+
+                        <div class="metadata-grid" id="outcome-dashboard" style="margin-bottom: 20px;">
+                            <div class="metadata-card">
+                                <div class="meta-label"><i class="fa-solid fa-handcuffs"></i> Bail Status</div>
+                                <div class="meta-val" id="meta-bail">Not Evaluated</div>
+                            </div>
+                            <div class="metadata-card">
+                                <div class="meta-label"><i class="fa-solid fa-scale-unbalanced"></i> Appeal Status</div>
+                                <div class="meta-val" id="meta-appeal">Not Evaluated</div>
+                            </div>
+                            <div class="metadata-card">
+                                <div class="meta-label"><i class="fa-solid fa-money-bill-wave"></i> Penalty</div>
+                                <div class="meta-val" id="meta-penalty">Not Evaluated</div>
+                            </div>
+                        </div>
+
+                        <div class="verdict-card glassmorphic-inset">
+                            <h4><i class="fa-solid fa-file-signature"></i> Final Verdict Details</h4>
+                            <div id="verdict-content" style="margin-top: 10px;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Tab: Jargon Buster -->
+                    <div id="tab-jargon" class="tab-pane">
+                        <div class="pane-header">
+                            <h3><i class="fa-solid fa-book-atlas text-accent"></i> Legal Jargon Buster</h3>
+                            <p>Click on any complex legal terms or phrases found in the document to see a simple translation.</p>
+                        </div>
+                        <div class="jargon-grid" id="jargon-content"></div>
+                    </div>
+
+                    <!-- Tab: Risk Analysis -->
+                    <div id="tab-risks" class="tab-pane">
+                        <div class="pane-header">
+                            <h3><i class="fa-solid fa-triangle-exclamation" style="color: #f59e0b;"></i> Legal Risk Analysis</h3>
+                            <p>AI-detected vulnerabilities, missing evidence, and risky clauses in the document.</p>
+                        </div>
+                        
+                        <div id="risks-content" class="risks-container">
+                            <div class="risk-card glassmorphic-inset">
+                                <h4 style="color: #f59e0b; margin-bottom: 10px;"><i class="fa-solid fa-bolt"></i> Weak Arguments & Flaws</h4>
+                                <ul class="risk-list" id="risk-weak" style="padding-left: 20px; margin-bottom: 0;"></ul>
+                            </div>
+                            <div class="risk-card glassmorphic-inset" style="margin-top: 15px;">
+                                <h4 style="color: #f59e0b; margin-bottom: 10px;"><i class="fa-solid fa-magnifying-glass-minus"></i> Missing Evidence</h4>
+                                <ul class="risk-list" id="risk-missing" style="padding-left: 20px; margin-bottom: 0;"></ul>
+                            </div>
+                            <div class="risk-card glassmorphic-inset" style="margin-top: 15px;">
+                                <h4 style="color: #ef4444; margin-bottom: 10px;"><i class="fa-solid fa-skull-crossbones"></i> Risky Sections & Exposures</h4>
+                                <ul class="risk-list" id="risk-sections" style="padding-left: 20px; margin-bottom: 0;"></ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab: Original Text -->
+                    <div id="tab-original" class="tab-pane">
+                        <div class="pane-header">
+                            <h3><i class="fa-solid fa-file-code text-accent"></i> Raw Extracted Text</h3>
+                            <p>The original, unfiltered text extracted from your document for reference.</p>
+                        </div>
+                        <textarea readonly class="original-textarea glassmorphic-inset" id="original-content" style="width:100%; height: 250px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 15px; color: var(--color-text-secondary); outline: none; font-family: monospace; font-size:12px; resize:none;"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" style="justify-content: space-between;">
+                <button id="btn-download-raw" class="btn btn-secondary">
+                    <i class="fa-solid fa-cloud-arrow-down"></i> Download File
+                </button>
+                <div class="btn-group">
+                    <button id="btn-download-pdf" class="btn btn-accent">
+                        <i class="fa-solid fa-file-pdf"></i> PDF Report
+                    </button>
+                    <button id="btn-copy-summary" class="btn btn-secondary">
+                        <i class="fa-solid fa-copy"></i> Copy Text
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOADING SCREEN OVERLAY -->
+    <div id="loading-overlay" class="modal-overlay" style="z-index: 10000;">
+        <div class="modal card glassmorphic text-center" style="max-width: 450px;">
+            <div class="spinner-container">
+                <div class="spinner"></div>
+            </div>
+            <h2 id="loading-title">Reading document...</h2>
+            <p id="loading-subtitle">Extracting text and organizing structures.</p>
+            
+            <div class="progress-pipeline">
+                <div class="pipeline-step" id="step-read">
+                    <div class="step-dot"><i class="fa-solid fa-file-invoice"></i></div>
+                    <span>Reading File</span>
+                </div>
+                <div class="pipeline-step" id="step-clean">
+                    <div class="step-dot"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                    <span>Cleaning Text</span>
+                </div>
+                <div class="pipeline-step" id="step-ai">
+                    <div class="step-dot"><i class="fa-solid fa-brain"></i></div>
+                    <span>AI Analysis</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification System -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- jsPDF library CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Custom Application Javascript -->
+    <script src="/js/app.js"></script>
+</body>
+</html>
